@@ -214,7 +214,8 @@ show the hand-over. Its own header with the bank's name and a "Banco simulado" m
 the same tokens. `proxy.ts` gates it like the app (the platform session stands in for the bank's
 login). A request the bank refuses is answered on the bank's screen and **never redirected** — a
 bad redirect is where an authorisation code must not go. Nothing on the authorisation screen is
-pre-selected.
+pre-selected, so "Autorizar compartilhamento" stays disabled until at least one account is ticked,
+with a visible line saying why; "Não autorizar" never waits on anything.
 
 ## `/bets` — the consumption reframing
 
