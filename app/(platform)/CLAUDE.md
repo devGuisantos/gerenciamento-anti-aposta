@@ -16,6 +16,9 @@ toggle the notification bell (see `src/modules/notifications/CLAUDE.md`).
 - **Mobile:** below 768px the same sidebar renders as a slide-over sheet, opened by the trigger,
   which is why the trigger is visible at every width. Do not build a second mobile nav — the
   primitive already handles it.
+- **A tap on a nav entry closes the sheet** (`setOpenMobile(false)` in the link's `onClick`). A
+  client navigation keeps this layout mounted, so the sheet's open state survives it and the new
+  screen would load hidden underneath. Any new link inside the sidebar does the same.
 - `AppSidebar` is a Client Component solely because it reads `usePathname()` for the active item.
   Screens themselves stay Server Components.
 

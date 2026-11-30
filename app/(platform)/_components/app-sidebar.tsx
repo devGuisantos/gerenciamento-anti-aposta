@@ -84,7 +84,14 @@ type AppSidebarProps = {
 
 export function AppSidebar({ userName, userEmail }: AppSidebarProps) {
   const pathname = usePathname();
-  const { state, isMobile } = useSidebar();
+  const { state, isMobile, setOpenMobile } = useSidebar();
+
+  /* On mobile the sidebar is a sheet over the page, and a client navigation keeps
+     the layout — and the sheet's open state — mounted, so the new screen would
+     load hidden behind it. Closing on the tap, not on a pathname change, also
+     closes it when the tapped entry is the screen already open, and needs no
+     setState inside an effect. On desktop the sheet is never open: a no-op. */
+  const closeMobileSheet = () => setOpenMobile(false);
 
   /* Collapsed to icon width, only the mark fits. The mobile sheet is full width,
      so it keeps the wordmark. Driven by state rather than a CSS variant, which
@@ -110,7 +117,7 @@ export function AppSidebar({ userName, userEmail }: AppSidebarProps) {
                       isActive={isCurrentSection(pathname, item.href)}
                       tooltip={item.label}
                     >
-                      <Link href={item.href}>
+                      <Link href={item.href} onClick={closeMobileSheet}>
                         <item.icon />
                         <span>{item.label}</span>
                       </Link>
