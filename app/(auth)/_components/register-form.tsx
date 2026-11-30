@@ -1,6 +1,6 @@
 'use client';
 
-import { startTransition, useActionState, useRef, useState } from 'react';
+import { startTransition, useActionState, useId, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 
@@ -18,7 +18,7 @@ import {
 import { PasswordField } from './password-field';
 
 const MISMATCH_MESSAGE = 'As duas senhas não são iguais.';
-const CONSENT_MESSAGE = 'Para criar a conta é preciso autorizar o uso do nome e do e-mail.';
+const AWAITING_CONSENT_HINT = 'Para criar a conta, marque a autorização de uso dos dados acima.';
 const AWAITING_VERIFICATION_MESSAGE =
   'Aguarde a verificação de segurança terminar e envie de novo.';
 
@@ -32,15 +32,21 @@ type RegisterFormProps = {
  *
  * Submitted from `onSubmit` for the same reasons as sign-in — native validation
  * runs first, and React's post-action reset would wipe what the person typed on
- * a failure — plus two checks the browser cannot express on its own: that the
- * two passwords match, and that consent was given. The backend re-checks both;
- * these exist so the person hears about a typo without a round trip.
+ * a failure — plus a check the browser cannot express on its own: that the two
+ * passwords match. The backend re-checks it; it exists so the person hears about
+ * a typo without a round trip.
+ *
+ * "Criar conta" stays disabled until the LGPD consent is ticked, with a line
+ * under it saying why — a disabled button on its own explains nothing. A
+ * disabled default button also blocks the implicit submit on Enter, so no
+ * consent-less submit can leave the browser; the backend refuses one anyway.
  *
  * When the browser's answer and the server's disagree about a field, the
  * browser's wins: it reflects what is on screen now, while the server's is
  * about the last submit.
  */
 export function RegisterForm({ humanVerificationSiteKey }: RegisterFormProps) {
+  const consentHintId = useId();
   const humanVerification = useRef<HumanVerificationHandle>(null);
   const [isAwaitingVerification, setIsAwaitingVerification] = useState(false);
   const [password, setPassword] = useState('');
@@ -60,13 +66,12 @@ export function RegisterForm({ humanVerificationSiteKey }: RegisterFormProps) {
   const isDiverging = confirmation !== '' && !password.startsWith(confirmation);
   const confirmationError =
     isDiverging || (wasChecked && confirmation !== password) ? MISMATCH_MESSAGE : null;
-  const consentError = wasChecked && !hasConsented ? CONSENT_MESSAGE : null;
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setWasChecked(true);
 
-    if (password !== confirmation || !hasConsented) {
+    if (password !== confirmation) {
       return;
     }
 
@@ -133,14 +138,26 @@ export function RegisterForm({ humanVerificationSiteKey }: RegisterFormProps) {
       <ConsentField
         checked={hasConsented}
         onCheckedChange={setHasConsented}
-        error={consentError ?? state.fieldErrors['acceptedRegistrationConsent'] ?? null}
+        error={state.fieldErrors['acceptedRegistrationConsent'] ?? null}
       />
 
       <HumanVerificationField siteKey={humanVerificationSiteKey} ref={humanVerification} />
 
-      <Button type="submit" size="lg" className="h-10 w-full" disabled={isPending}>
+      <Button
+        type="submit"
+        size="lg"
+        className="h-10 w-full"
+        disabled={isPending || !hasConsented}
+        aria-describedby={hasConsented ? undefined : consentHintId}
+      >
         {isPending ? 'Criando conta…' : 'Criar conta'}
       </Button>
+
+      {hasConsented ? null : (
+        <p id={consentHintId} className="text-center text-xs text-muted-foreground">
+          {AWAITING_CONSENT_HINT}
+        </p>
+      )}
 
       <FormFailureNotice
         message={

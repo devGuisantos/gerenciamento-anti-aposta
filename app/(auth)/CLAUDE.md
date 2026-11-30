@@ -13,12 +13,14 @@ app/(auth)/
   actions.ts                 # signInAction, registerAction — the Server Actions
   _auth-form-state.ts        # backend failure -> form-level message + per-field errors
   _password-strength.ts      # the pure assessment policy
+  _privacy-notice.ts         # the LGPD privacy notice copy, section by section
   _components/
     auth-aside.tsx           # the context column (nothing focusable — see below)
     auth-text-field.tsx      # name / e-mail, with the mobile keyboard fixes
     password-field.tsx       # label, input, visibility toggle, hint, optional meter
     password-strength-meter.tsx
     consent-field.tsx        # the LGPD checkbox
+    privacy-notice-dialog.tsx # the "LGPD" button in the consent and the notice it opens
     human-verification-field.tsx # Cloudflare Turnstile, register only
     sign-in-form.tsx
     register-form.tsx
@@ -156,16 +158,27 @@ is fixed per call site, so React never has to switch modes.
 ## Consent
 
 - **The label names what is being consented to.** "Li e aceito os termos de uso e a política de
-  privacidade" was the wording here, and in this repository those documents do not exist — a
-  tick-box consenting to nothing in particular is a dark pattern, and this product handles the most
+  privacidade" was the wording here, back when those documents did not exist — a tick-box
+  consenting to nothing in particular is a dark pattern, and this product handles the most
   sensitive category of personal data there is.
 - **It says that registration reads no bank data.** That needs a separate Open Finance consent with
   its own scope and expiry, approved on its own screen and revocable, as the root `CLAUDE.md`
   requires. Somebody who believed they had just handed over account access would be wrong, and
   would be right to be angry.
-- It is never pre-checked, and it is validated in the submit handler rather than with a native
-  `required`: Radix renders the real checkbox hidden, and a hidden required control makes Chrome
-  refuse the submit with nothing visible to the user.
+- It is never pre-checked, and it is not a native `required`: Radix renders the real checkbox
+  hidden, and a hidden required control makes Chrome refuse the submit with nothing visible to the
+  user. Instead **"Criar conta" stays disabled until it is ticked**, with a visible line under the
+  button saying why — a disabled button on its own explains nothing, so the hint is not optional.
+- **"LGPD" in the sentence opens the privacy notice** (`PrivacyNoticeDialog`). It is a button
+  *beside* the `<label>`, not inside it — a button may not sit in a label — and the checkbox takes
+  its accessible name from the whole sentence via `aria-labelledby`. A button rather than a link,
+  so reading the notice never leaves a half-filled form.
+- **The notice is generic in shape and specific in every claim.** `_privacy-notice.ts` follows the
+  sections any LGPD notice carries, citing the articles of Lei nº 13.709/2018, but says only what
+  this platform actually does. A notice copied from another product would promise things this one
+  does not do, and consent to a document that misdescribes the product is not informed consent
+  (art. 9º). It names Cloudflare Turnstile because the challenge does process the visitor's
+  browser signals. Change what is collected or shared, change that file in the same commit.
 
 ## The registration challenge
 
