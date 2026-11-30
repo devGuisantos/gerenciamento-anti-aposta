@@ -1,6 +1,13 @@
 'use client';
 
-import { startTransition, useActionState, useEffect, useId, type FormEvent } from 'react';
+import {
+  startTransition,
+  useActionState,
+  useEffect,
+  useId,
+  useState,
+  type FormEvent,
+} from 'react';
 import { CreditCard, Landmark } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -32,6 +39,11 @@ type AuthorisationFormProps = {
  * sharing an account somebody did not choose is the thing a consent screen
  * exists to prevent.
  *
+ * So "Autorizar compartilhamento" stays disabled until at least one account is
+ * ticked — approving nothing is not an answer — with a line saying why, because
+ * a disabled button on its own explains nothing. "Não autorizar" never waits on
+ * anything: refusing must always be one click away.
+ *
  * Submitted through `startTransition` rather than `<form action>` for the same
  * reason the auth forms are: React resets a form after an action, which would
  * clear the ticked accounts every time the bank answered with an error. The
@@ -40,8 +52,13 @@ type AuthorisationFormProps = {
  */
 export function AuthorisationForm({ accounts, request }: AuthorisationFormProps) {
   const [state, dispatch, isPending] = useActionState(decideAuthorisationAction, INITIAL_STATE);
+  const [selectedAccountIds, setSelectedAccountIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
   const legendId = useId();
+  const selectionHintId = useId();
   const isLeaving = state.redirectTo !== null;
+  const hasSelection = selectedAccountIds.size > 0;
 
   // A full page load back to anti-aposta's callback, as from any other bank.
   useEffect(() => {
@@ -70,12 +87,25 @@ export function AuthorisationForm({ accounts, request }: AuthorisationFormProps)
         </legend>
         <ul className="space-y-2">
           {accounts.map((account) => (
-            <AccountOption key={account.id} account={account} />
+            <AccountOption
+              key={account.id}
+              account={account}
+              checked={selectedAccountIds.has(account.id)}
+              onCheckedChange={() =>
+                setSelectedAccountIds((current) => toggleAccount(current, account.id))
+              }
+            />
           ))}
         </ul>
       </fieldset>
 
       <FormError message={state.message} />
+
+      {hasSelection ? null : (
+        <p id={selectionHintId} className="text-sm text-muted-foreground sm:text-right">
+          Escolha pelo menos uma conta para autorizar o compartilhamento.
+        </p>
+      )}
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Button
@@ -88,7 +118,14 @@ export function AuthorisationForm({ accounts, request }: AuthorisationFormProps)
         >
           Não autorizar
         </Button>
-        <Button type="submit" name="decision" value="APPROVE" className="h-10" disabled={isPending || isLeaving}>
+        <Button
+          type="submit"
+          name="decision"
+          value="APPROVE"
+          className="h-10"
+          disabled={isPending || isLeaving || !hasSelection}
+          aria-describedby={hasSelection ? undefined : selectionHintId}
+        >
           {isPending || isLeaving ? 'Enviando…' : 'Autorizar compartilhamento'}
         </Button>
       </div>
@@ -96,13 +133,38 @@ export function AuthorisationForm({ accounts, request }: AuthorisationFormProps)
   );
 }
 
-function AccountOption({ account }: { readonly account: BankAccount }) {
+/** A new set rather than a mutated one, so React sees the change. */
+function toggleAccount(selection: ReadonlySet<string>, accountId: string): ReadonlySet<string> {
+  const next = new Set(selection);
+
+  if (next.has(accountId)) {
+    next.delete(accountId);
+    return next;
+  }
+
+  next.add(accountId);
+  return next;
+}
+
+type AccountOptionProps = {
+  readonly account: BankAccount;
+  readonly checked: boolean;
+  readonly onCheckedChange: () => void;
+};
+
+function AccountOption({ account, checked, onCheckedChange }: AccountOptionProps) {
   const id = useId();
   const Icon = account.type === 'CARTAO_CREDITO' ? CreditCard : Landmark;
 
   return (
     <li className="flex items-center gap-3 rounded-lg border bg-card p-3">
-      <Checkbox id={id} name="accountIds" value={account.id} />
+      <Checkbox
+        id={id}
+        name="accountIds"
+        value={account.id}
+        checked={checked}
+        onCheckedChange={onCheckedChange}
+      />
       <Label htmlFor={id} className="flex flex-1 cursor-pointer items-center gap-3 font-normal">
         <Icon aria-hidden className="size-4 text-muted-foreground" />
         <span className="grid leading-tight">
