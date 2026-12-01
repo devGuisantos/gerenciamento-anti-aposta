@@ -39,7 +39,14 @@ export const GOAL_TITLE_MINIMUM_LENGTH = 3;
 export const GOAL_TITLE_MAXIMUM_LENGTH = 60;
 
 /**
- * Digits with at most two decimals, comma or dot; thousands separators refused.
+ * Either plain digits with at most two decimals, comma or dot ("250", "250,50",
+ * "250.50"), or digits grouped in thousands by dots with an optional comma
+ * decimal ("1.500", "1.500,00") — the way most of this audience writes money.
+ * Grouping used to be refused, and the browser answered "1.500" with a generic
+ * error nobody could act on.
+ *
+ * The two never collide: a dot followed by exactly three digits was never a valid
+ * decimal here, so every amount the old pattern accepted still means the same.
  *
  * Shared so the input's `pattern` attribute and the action's schema cannot drift
  * apart — a field that accepts what the server rejects is a form that fails for
@@ -49,9 +56,22 @@ export const GOAL_TITLE_MAXIMUM_LENGTH = 60;
  * both of them compile. Written as a string this needs doubled backslashes, and a
  * single one turns `\d` into the letter `d` — a pattern that still compiles, still
  * looks right, and silently matches "ddd" instead of "250". Unanchored because
- * HTML anchors `pattern` itself; the action anchors it explicitly.
+ * HTML anchors `pattern` itself; the action anchors it explicitly. The outer group
+ * keeps the alternation whole under either anchoring.
  */
-export const AMOUNT_PATTERN = /\d{1,9}([,.]\d{1,2})?/;
+export const AMOUNT_PATTERN = /(?:\d{1,3}(?:\.\d{3}){1,2}(?:,\d{1,2})?|\d{1,9}(?:[,.]\d{1,2})?)/;
+
+/** What both the browser and the action say when the amount is not one of the shapes above. */
+export const AMOUNT_FORMAT_MESSAGE = 'Escreva o valor só com números, como 1.500 ou 250,50.';
+
+const THOUSANDS_GROUPED_AMOUNT = /^\d{1,3}(?:\.\d{3}){1,2}(?:,\d{1,2})?$/;
+
+/** An amount already matched against `AMOUNT_PATTERN`, as integer cents. */
+export function toAmountInCents(amount: string): number {
+  const ungrouped = THOUSANDS_GROUPED_AMOUNT.test(amount) ? amount.replaceAll('.', '') : amount;
+
+  return Math.round(Number(ungrouped.replace(',', '.')) * 100);
+}
 
 /** Integer cents as the amount field writes them, for a form that already knows the figure. */
 export function toAmountFieldValue(amountInCents: number): string {

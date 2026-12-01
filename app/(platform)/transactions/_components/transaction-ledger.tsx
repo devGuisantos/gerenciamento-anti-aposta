@@ -47,8 +47,7 @@ type TransactionLedgerProps = {
 export function TransactionLedger(props: TransactionLedgerProps) {
   const router = useRouter();
   const [isNavigating, startNavigation] = useTransition();
-  const [filters, setFilters] = useState<StatementFilters>(props.filters);
-  const [query, setQuery] = useState(props.filters.search);
+  const { filters, query, setFilters, setQuery } = useUrlSyncedFilters(props.filters);
 
   function apply(next: StatementFilters) {
     setFilters(next);
@@ -98,6 +97,9 @@ export function TransactionLedger(props: TransactionLedgerProps) {
         onAccountChange={(account) =>
           apply({ ...filters, accountId: account === 'ALL' ? null : account })
         }
+        onRemoveBookmaker={
+          filters.bookmakerId === null ? null : () => apply({ ...filters, bookmakerId: null })
+        }
       />
 
       <div aria-busy={isNavigating} className={cn(isNavigating && 'opacity-60 transition-opacity')}>
@@ -115,6 +117,46 @@ export function TransactionLedger(props: TransactionLedgerProps) {
       </div>
     </div>
   );
+}
+
+type LedgerFilterState = {
+  readonly filters: StatementFilters;
+  readonly query: string;
+  readonly setFilters: (next: StatementFilters) => void;
+  readonly setQuery: (next: string) => void;
+};
+
+/**
+ * The toolbar's state, kept in step with the URL.
+ *
+ * Next keeps this component mounted across a navigation that only changes the
+ * search params, so state seeded from props once outlives a slice reached some
+ * other way — the sidebar, the "Extrato" tab, the arrivals toast, the back
+ * button. The list would follow the URL while the toolbar showed the old
+ * filters, and the next change, built from them, would bring a dropped filter
+ * (a house from `/bets`) back. So when the server's slice changes to one this
+ * ledger did not ask for, the toolbar adopts it; a slice it did ask for is left
+ * alone, so a search still being typed is not overwritten by its own echo.
+ *
+ * Adjusted during render from the previous props, like `useArrivals`, so the
+ * toolbar never paints a frame out of step with the list.
+ */
+function useUrlSyncedFilters(urlFilters: StatementFilters): LedgerFilterState {
+  const urlKey = toFiltersKey(urlFilters);
+  const [seenUrlKey, setSeenUrlKey] = useState(urlKey);
+  const [filters, setFilters] = useState<StatementFilters>(urlFilters);
+  const [query, setQuery] = useState(urlFilters.search);
+
+  if (urlKey !== seenUrlKey) {
+    setSeenUrlKey(urlKey);
+
+    if (urlKey !== toFiltersKey(filters)) {
+      setFilters(urlFilters);
+      setQuery(urlFilters.search);
+    }
+  }
+
+  return { filters, query, setFilters, setQuery };
 }
 
 type ArrivalTracking = {

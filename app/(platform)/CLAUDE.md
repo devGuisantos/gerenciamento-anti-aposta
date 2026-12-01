@@ -49,6 +49,24 @@ horizontal padding so the trigger lines up with the content edge. The 1600px cap
 ultrawide monitors. Do not reuse the marketing `max-w-6xl` here — on a 1080p screen it leaves a
 third of the viewport empty on either side.
 
+## Loading
+
+Every screen here is `force-dynamic` and reads the backend, the dashboard five times over, so a tap
+in the sidebar used to close the sheet and leave the old screen up for seconds — a dead tap, on a
+slow phone, invites a second one. Each section now has a `loading.tsx` rendering `PageSkeleton`.
+
+- **One per section, not one for the group.** A `loading.tsx` cannot cover runtime data read by the
+  layout of its own segment, and the group layout reads the session. Each section's file also
+  covers its nested routes (`/transactions/insights`, `/achievements/[family]`). A new section adds
+  its own `loading.tsx` in the same commit.
+- **The skeleton is generic on purpose.** No figure and no title it would have to guess — just the
+  page's rhythm — so it never promises content the screen then lacks. It announces "Carregando…"
+  through `role="status"`, and the pulse stops under `prefers-reduced-motion`.
+- **A search-param change never shows it.** The router keys a screen without its search params, so
+  a filter or period change keeps the screen mounted. That is right for the statement, which dims
+  its own list, and for `/bets`, where the reader is comparing windows; the tapped period shows a
+  small pending dot (`PeriodPendingMark`, `useLinkStatus`) instead of nothing.
+
 ## Showing and hiding with sidebar state
 
 To vary UI by sidebar state, read it: `const { state, isMobile } = useSidebar()`. Descendant CSS
@@ -140,6 +158,13 @@ Rules this screen establishes:
   **whole** matching set (net of refunds), never a sum of the loaded rows — a total over a page is
   a figure that moves as you scroll. Search is debounced (350 ms) and folds accents on the backend
   (Postgres `unaccent`), so "acucar" still finds "Pão de Açúcar".
+- **The toolbar follows the URL, not its own memory.** Next keeps the ledger mounted when only the
+  search params change, so a slice reached another way (the sidebar, the "Extrato" tab, the
+  arrivals toast, Back) used to leave the toolbar showing the old filters — and the next change,
+  built from them, resurrected a dropped house filter. `useUrlSyncedFilters` adopts the URL's slice
+  whenever it is not the one the ledger itself asked for, during render, never in an effect.
+- **A house filter is removable.** Arriving from `/bets` adds a chip, "Uma casa de apostas ✕", that
+  drops it. Like the hero, it never names the house: the id is opaque and from the query string.
 - **No consent is not zero.** `syncStatus` `NO_CONSENT` and `SYNCING` render `StatementUnavailable`
   — a sentence and, for no consent, a link to `/accounts` — never an empty list under a R$ 0,00
   hero, which would read as "you spent nothing on bets". The charts follow the same rule.
@@ -330,7 +355,10 @@ and the app keeps the ledger — the honest version of a savings goal.
     one particle's `onAnimationComplete` clears the burst so there is no timer to leak.
 - **The forms submit inside a `useTransition`, not `useActionState`,** so a dialog can close itself
   on success without a `setState` in an effect — which React 19 lints, and which would close the
-  dialog a render later than it should.
+  dialog a render later than it should. They submit from **`onSubmit` with `preventDefault`, never
+  `<form action>`**: React resets a form once its action settles, so a refused withdrawal used to
+  come back with the amount wiped. (The `/bets` goal dialog keeps `<form action>` because every
+  field there is controlled, which survives the reset.)
 - **One regex literal backs both the input's `pattern` and the action's schema** (`AMOUNT_PATTERN`,
   read through `.source`). Written as a string it needs doubled backslashes, and a single one turns
   `\d` into the letter `d`: a pattern that compiles, looks right, and silently matches "ddd"
@@ -338,6 +366,13 @@ and the app keeps the ledger — the honest version of a savings goal.
 - **Amounts are `type="text"` with `inputMode="decimal"`**, never `type="number"`: this audience
   writes "250,50", and a number input in a pt-BR browser can hand the server an empty string for a
   comma it decided not to parse.
+- **"1.500" is a thousand and five hundred.** `AMOUNT_PATTERN` accepts digits grouped by dots with
+  an optional comma decimal ("1.500", "1.500,00") as well as plain digits with a comma or dot
+  decimal ("250,50", "250.50"). A dot followed by exactly three digits was never a valid decimal,
+  so nothing the old pattern accepted changed meaning. `toAmountInCents` is the one parser. When
+  the shape is still wrong, the field sets `AMOUNT_FORMAT_MESSAGE` as its validity message — the
+  browser's own "use the requested format" names no format — and the action answers with the same
+  sentence.
 - **Server Actions are public POST endpoints.** Each opens with `requireSession()` and the backend
   scopes every goal by the caller — somebody else's id answers 404 there. The action still re-checks
   every bound the form already enforced, in Portuguese, because it is reachable with any payload.

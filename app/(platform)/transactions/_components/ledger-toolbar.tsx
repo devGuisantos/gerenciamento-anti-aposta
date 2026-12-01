@@ -73,6 +73,12 @@ type LedgerToolbarProps = {
   readonly onFilterChange: (filter: LedgerType) => void;
   readonly onPeriodChange: (period: LedgerPeriod) => void;
   readonly onAccountChange: (account: AccountFilter) => void;
+  /**
+   * Present only while the slice is one house's, as linked from `/bets`. That
+   * filter has no control of its own, so without this chip it could only be
+   * dropped from the empty state — and "Tudo" would quietly keep it.
+   */
+  readonly onRemoveBookmaker: (() => void) | null;
 };
 
 export function LedgerToolbar({
@@ -85,6 +91,7 @@ export function LedgerToolbar({
   onFilterChange,
   onPeriodChange,
   onAccountChange,
+  onRemoveBookmaker,
 }: LedgerToolbarProps) {
   const accountOptions = toAccountOptions(accounts);
 
@@ -97,22 +104,28 @@ export function LedgerToolbar({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         {/* Chips can outgrow a narrow phone; they scroll, the page never does. */}
         <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-          <ToggleGroup
-            type="single"
-            value={filter}
-            onValueChange={(value) => {
-              const next = narrow(FILTER_OPTIONS, value);
-              if (next) onFilterChange(next);
-            }}
-            aria-label="Filtrar por tipo"
-            className="w-max"
-          >
-            {FILTER_OPTIONS.map((option) => (
-              <ToggleGroupItem key={option.value} value={option.value} className="h-9 px-3 md:h-8">
-                {option.label}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
+          <div className="flex w-max items-center gap-2">
+            <ToggleGroup
+              type="single"
+              value={filter}
+              onValueChange={(value) => {
+                const next = narrow(FILTER_OPTIONS, value);
+                if (next) onFilterChange(next);
+              }}
+              aria-label="Filtrar por tipo"
+              className="w-max"
+            >
+              {FILTER_OPTIONS.map((option) => (
+                <ToggleGroupItem key={option.value} value={option.value} className="h-9 px-3 md:h-8">
+                  {option.label}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+
+            {onRemoveBookmaker === null ? null : (
+              <BookmakerFilterChip onRemove={onRemoveBookmaker} />
+            )}
+          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-2 sm:flex sm:items-center">
@@ -158,6 +171,25 @@ export function LedgerToolbar({
         </div>
       </div>
     </div>
+  );
+}
+
+/**
+ * Says only "uma casa de apostas", like the hero: the id is opaque and comes
+ * from the query string, and a query-string value is never rendered as text.
+ */
+function BookmakerFilterChip({ onRemove }: { readonly onRemove: () => void }) {
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      onClick={onRemove}
+      aria-label="Remover filtro: uma casa de apostas"
+      className="h-9 gap-1.5 px-3 md:h-8"
+    >
+      Uma casa de apostas
+      <X aria-hidden />
+    </Button>
   );
 }
 
