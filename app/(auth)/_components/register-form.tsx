@@ -4,7 +4,7 @@ import { startTransition, useActionState, useId, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button';
 
-import { INITIAL_AUTH_FORM_STATE } from '../_auth-form-state';
+import { INITIAL_AUTH_FORM_STATE, toFormLevelMessage } from '../_auth-form-state';
 import { PASSWORD_MINIMUM_LENGTH } from '../_password-strength';
 import { registerAction } from '../actions';
 import { AuthTextField } from './auth-text-field';
@@ -16,7 +16,9 @@ import {
   type HumanVerificationHandle,
 } from './human-verification-field';
 import { PasswordField } from './password-field';
+import { useFocusFirstInvalidField } from './use-focus-first-invalid-field';
 
+const CONFIRMATION_FIELD = 'passwordConfirmation';
 const MISMATCH_MESSAGE = 'As duas senhas não são iguais.';
 const AWAITING_CONSENT_HINT = 'Para criar a conta, marque a autorização de uso dos dados acima.';
 const AWAITING_VERIFICATION_MESSAGE =
@@ -47,6 +49,7 @@ type RegisterFormProps = {
  */
 export function RegisterForm({ humanVerificationSiteKey }: RegisterFormProps) {
   const consentHintId = useId();
+  const formRef = useRef<HTMLFormElement>(null);
   const humanVerification = useRef<HumanVerificationHandle>(null);
   const [isAwaitingVerification, setIsAwaitingVerification] = useState(false);
   const [password, setPassword] = useState('');
@@ -57,6 +60,7 @@ export function RegisterForm({ humanVerificationSiteKey }: RegisterFormProps) {
     registerAction,
     INITIAL_AUTH_FORM_STATE,
   );
+  useFocusFirstInvalidField(formRef, state);
 
   /* While the confirmation is still a prefix of the password the person is simply
      mid-word, so there is nothing to correct yet. Nagging from the second
@@ -67,11 +71,12 @@ export function RegisterForm({ humanVerificationSiteKey }: RegisterFormProps) {
   const confirmationError =
     isDiverging || (wasChecked && confirmation !== password) ? MISMATCH_MESSAGE : null;
 
-  function submit(event: React.FormEvent<HTMLFormElement>) {
+  function submit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     setWasChecked(true);
 
     if (password !== confirmation) {
+      focusConfirmation(event.currentTarget);
       return;
     }
 
@@ -91,7 +96,7 @@ export function RegisterForm({ humanVerificationSiteKey }: RegisterFormProps) {
   }
 
   return (
-    <form className="space-y-4" onSubmit={submit}>
+    <form ref={formRef} className="space-y-4" onSubmit={submit}>
       <AuthTextField
         name="name"
         label="Nome"
@@ -125,13 +130,13 @@ export function RegisterForm({ humanVerificationSiteKey }: RegisterFormProps) {
       />
 
       <PasswordField
-        name="passwordConfirmation"
+        name={CONFIRMATION_FIELD}
         label="Repetir a senha"
         autoComplete="new-password"
         meter="NONE"
         value={confirmation}
         onValueChange={setConfirmation}
-        error={confirmationError ?? state.fieldErrors['passwordConfirmation']}
+        error={confirmationError ?? state.fieldErrors[CONFIRMATION_FIELD]}
         enterKeyHint="done"
       />
 
@@ -163,9 +168,21 @@ export function RegisterForm({ humanVerificationSiteKey }: RegisterFormProps) {
         message={
           (isAwaitingVerification ? AWAITING_VERIFICATION_MESSAGE : null) ??
           state.fieldErrors[HUMAN_VERIFICATION_FIELD] ??
-          state.message
+          toFormLevelMessage(state)
         }
       />
     </form>
   );
+}
+
+/**
+ * The mismatch never reaches the server, so the answer-driven focus does not
+ * cover it. Focusing the field scrolls it into view and reads its error out.
+ */
+function focusConfirmation(form: HTMLFormElement) {
+  const field = form.elements.namedItem(CONFIRMATION_FIELD);
+
+  if (field instanceof HTMLInputElement) {
+    field.focus();
+  }
 }

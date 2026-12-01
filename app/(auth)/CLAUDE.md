@@ -26,6 +26,7 @@ app/(auth)/
     register-form.tsx
     forgot-password-form.tsx
     form-failure-notice.tsx  # a failure that belongs to the form, not to one field
+    use-focus-first-invalid-field.ts # after a refusal, focus goes to the field that failed
     pending-form-notice.tsx  # what forgot-password says instead of sending anything
   login/ register/ forgot-password/
 ```
@@ -36,6 +37,11 @@ app/(auth)/
 `POST /identity/users`), through the Server Actions in `actions.ts`. **`/forgot-password` is still
 UI only**: the backend does not build the reset-request endpoint yet (it needs a mail provider), so
 that form keeps its `TODO(identity)` and its `PendingFormNotice`. Do not stub a fake flow for it.
+
+**Nothing links to `/forgot-password` for now.** The "Esqueci minha senha" link on `/login` was
+removed: it led somebody who could not get in to a screen that cannot help them. The route stays so
+the flow is ready to wire; put the link back beside the sign-in password label in the same commit
+that connects the reset endpoint, not before.
 
 - **`/forgot-password` is where faking would do the most harm.** "Enviamos um e-mail" when nothing
   was sent leaves somebody waiting on a message that never comes, checking spam, locked out. Its
@@ -122,6 +128,13 @@ The pages themselves stay Server Components and render one form component each.
   "Voce@exemplo.com" and the sign-in fails for a reason the person cannot see. This audience is on
   cheap phones, and a login that fails once is a login somebody does not try twice.
 - Errors render next to their field with `aria-invalid` on the input, not as an alert at the top.
+- **A refusal must be visible from the button.** On a phone the field that failed can be scrolled
+  hundreds of pixels above "Criar conta", so after the backend answers, focus moves to the first
+  `aria-invalid` field (`useFocusFirstInvalidField`), which scrolls it into view and reads its error
+  out; a client-side refusal (the password mismatch) focuses its field directly. And when the
+  backend anchored the error to a field and sent no form-level message, `toFormLevelMessage` puts
+  "Confira o campo destacado acima." under the button, so the spot the person is looking at never
+  stays blank. Focus moves only on an answer, never while somebody types.
 - Password visibility toggles, strength meters, and anything else interactive live in
   `_components/` with `"use client"`.
 - **The visibility toggle is `type="button"`.** A button inside a form submits it by default, which

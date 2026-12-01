@@ -14,8 +14,6 @@ type BasePasswordFieldProps = {
   readonly autoComplete: 'current-password' | 'new-password';
   readonly hint?: string;
   readonly error?: string | null;
-  /** Sits beside the label — the "forgot password" link on the sign-in form. */
-  readonly labelAction?: React.ReactNode;
   readonly enterKeyHint?: 'next' | 'done';
 };
 
@@ -69,7 +67,6 @@ export function PasswordField({
   onValueChange,
   hint,
   error,
-  labelAction,
   enterKeyHint,
 }: PasswordFieldProps) {
   const fieldId = useId();
@@ -88,10 +85,7 @@ export function PasswordField({
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between gap-2">
-        <Label htmlFor={fieldId}>{label}</Label>
-        {labelAction}
-      </div>
+      <Label htmlFor={fieldId}>{label}</Label>
 
       <div className="relative">
         <Input

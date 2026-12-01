@@ -12,6 +12,29 @@ export type AuthFormState = {
 
 export const INITIAL_AUTH_FORM_STATE: AuthFormState = { message: null, fieldErrors: {} };
 
+const CHECK_FIELD_MESSAGE = 'Confira o campo destacado acima.';
+const CHECK_FIELDS_MESSAGE = 'Confira os campos destacados acima.';
+
+/**
+ * The line under the submit button. A refusal the backend anchored to a field
+ * carries no form-level message of its own, and on a phone that field can be
+ * scrolled well above the button — so the spot the person is looking at says
+ * where to look instead of staying blank while nothing seems to have happened.
+ */
+export function toFormLevelMessage(state: AuthFormState): string | null {
+  if (state.message !== null) {
+    return state.message;
+  }
+
+  const fieldCount = Object.keys(state.fieldErrors).length;
+
+  if (fieldCount === 0) {
+    return null;
+  }
+
+  return fieldCount === 1 ? CHECK_FIELD_MESSAGE : CHECK_FIELDS_MESSAGE;
+}
+
 /**
  * Two shapes arrive in `details`: `{ field: 'email' }`, meaning the message
  * itself belongs under that field, or `{ email: '…', password: '…' }`, one

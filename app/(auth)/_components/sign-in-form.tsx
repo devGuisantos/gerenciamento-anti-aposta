@@ -1,15 +1,15 @@
 'use client';
 
-import { startTransition, useActionState } from 'react';
-import Link from 'next/link';
+import { startTransition, useActionState, useRef } from 'react';
 
 import { Button } from '@/components/ui/button';
 
-import { INITIAL_AUTH_FORM_STATE } from '../_auth-form-state';
+import { INITIAL_AUTH_FORM_STATE, toFormLevelMessage } from '../_auth-form-state';
 import { signInAction } from '../actions';
 import { AuthTextField } from './auth-text-field';
 import { FormFailureNotice } from './form-failure-notice';
 import { PasswordField } from './password-field';
+import { useFocusFirstInvalidField } from './use-focus-first-invalid-field';
 
 /**
  * The sign-in form.
@@ -25,13 +25,16 @@ import { PasswordField } from './password-field';
  * backend's job, never this component's.
  */
 export function SignInForm() {
+  const formRef = useRef<HTMLFormElement>(null);
   const [state, submitAction, isPending] = useActionState(
     signInAction,
     INITIAL_AUTH_FORM_STATE,
   );
+  useFocusFirstInvalidField(formRef, state);
 
   return (
     <form
+      ref={formRef}
       className="space-y-4"
       onSubmit={(event) => {
         event.preventDefault();
@@ -56,21 +59,13 @@ export function SignInForm() {
         meter="NONE"
         error={state.fieldErrors['password']}
         enterKeyHint="done"
-        labelAction={
-          <Link
-            href="/forgot-password"
-            className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
-          >
-            Esqueci minha senha
-          </Link>
-        }
       />
 
       <Button type="submit" size="lg" className="h-10 w-full" disabled={isPending}>
         {isPending ? 'Entrando…' : 'Entrar'}
       </Button>
 
-      <FormFailureNotice message={state.message} />
+      <FormFailureNotice message={toFormLevelMessage(state)} />
     </form>
   );
 }
