@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { cn } from 'cn';
 
 import { BET_PERIODS, type BetPeriodDays } from '../_period';
+import { PeriodPendingMark } from './period-pending-mark';
 
 /**
  * Plain links, not a client-side toggle.
@@ -26,13 +27,14 @@ export function PeriodSelector({ current }: { readonly current: BetPeriodDays })
             href={`/bets?period=${period}`}
             aria-current={isCurrent ? 'page' : undefined}
             className={cn(
-              'inline-flex h-9 shrink-0 items-center rounded-lg px-3 text-sm transition-colors md:h-8',
+              'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm transition-colors md:h-8',
               isCurrent
                 ? 'bg-muted font-medium text-foreground'
                 : 'text-muted-foreground hover:bg-muted hover:text-foreground',
             )}
           >
             {period} dias
+            <PeriodPendingMark />
           </Link>
         );
       })}

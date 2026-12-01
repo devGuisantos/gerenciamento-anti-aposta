@@ -49,6 +49,24 @@ horizontal padding so the trigger lines up with the content edge. The 1600px cap
 ultrawide monitors. Do not reuse the marketing `max-w-6xl` here — on a 1080p screen it leaves a
 third of the viewport empty on either side.
 
+## Loading
+
+Every screen here is `force-dynamic` and reads the backend, the dashboard five times over, so a tap
+in the sidebar used to close the sheet and leave the old screen up for seconds — a dead tap, on a
+slow phone, invites a second one. Each section now has a `loading.tsx` rendering `PageSkeleton`.
+
+- **One per section, not one for the group.** A `loading.tsx` cannot cover runtime data read by the
+  layout of its own segment, and the group layout reads the session. Each section's file also
+  covers its nested routes (`/transactions/insights`, `/achievements/[family]`). A new section adds
+  its own `loading.tsx` in the same commit.
+- **The skeleton is generic on purpose.** No figure and no title it would have to guess — just the
+  page's rhythm — so it never promises content the screen then lacks. It announces "Carregando…"
+  through `role="status"`, and the pulse stops under `prefers-reduced-motion`.
+- **A search-param change never shows it.** The router keys a screen without its search params, so
+  a filter or period change keeps the screen mounted. That is right for the statement, which dims
+  its own list, and for `/bets`, where the reader is comparing windows; the tapped period shows a
+  small pending dot (`PeriodPendingMark`, `useLinkStatus`) instead of nothing.
+
 ## Showing and hiding with sidebar state
 
 To vary UI by sidebar state, read it: `const { state, isMobile } = useSidebar()`. Descendant CSS
