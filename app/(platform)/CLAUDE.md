@@ -355,7 +355,10 @@ and the app keeps the ledger — the honest version of a savings goal.
     one particle's `onAnimationComplete` clears the burst so there is no timer to leak.
 - **The forms submit inside a `useTransition`, not `useActionState`,** so a dialog can close itself
   on success without a `setState` in an effect — which React 19 lints, and which would close the
-  dialog a render later than it should.
+  dialog a render later than it should. They submit from **`onSubmit` with `preventDefault`, never
+  `<form action>`**: React resets a form once its action settles, so a refused withdrawal used to
+  come back with the amount wiped. (The `/bets` goal dialog keeps `<form action>` because every
+  field there is controlled, which survives the reset.)
 - **One regex literal backs both the input's `pattern` and the action's schema** (`AMOUNT_PATTERN`,
   read through `.source`). Written as a string it needs doubled backslashes, and a single one turns
   `\d` into the letter `d`: a pattern that compiles, looks right, and silently matches "ddd"
@@ -363,6 +366,13 @@ and the app keeps the ledger — the honest version of a savings goal.
 - **Amounts are `type="text"` with `inputMode="decimal"`**, never `type="number"`: this audience
   writes "250,50", and a number input in a pt-BR browser can hand the server an empty string for a
   comma it decided not to parse.
+- **"1.500" is a thousand and five hundred.** `AMOUNT_PATTERN` accepts digits grouped by dots with
+  an optional comma decimal ("1.500", "1.500,00") as well as plain digits with a comma or dot
+  decimal ("250,50", "250.50"). A dot followed by exactly three digits was never a valid decimal,
+  so nothing the old pattern accepted changed meaning. `toAmountInCents` is the one parser. When
+  the shape is still wrong, the field sets `AMOUNT_FORMAT_MESSAGE` as its validity message — the
+  browser's own "use the requested format" names no format — and the action answers with the same
+  sentence.
 - **Server Actions are public POST endpoints.** Each opens with `requireSession()` and the backend
   scopes every goal by the caller — somebody else's id answers 404 there. The action still re-checks
   every bound the form already enforced, in Portuguese, because it is reachable with any payload.

@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState, useTransition } from 'react';
+import { useId, useState, useTransition, type SubmitEvent } from 'react';
 import { Plus } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -43,8 +43,14 @@ export function NewSavingsGoalDialog() {
 
   /* Submitting through a transition rather than `useActionState` so the dialog can
      close itself on success without a `setState` inside an effect, which React 19
-     lints and which would run a render later than the close belongs. */
-  function submit(formData: FormData) {
+     lints and which would run a render later than the close belongs. And from
+     `onSubmit` rather than `<form action>`: React resets a form once its action
+     settles, which would empty the name and the amount every time the server
+     refused them. */
+  function submit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+
     startSaving(async () => {
       const result = await createSavingsGoalAction(formData);
       if (result.status === 'FAILED') {
@@ -81,7 +87,7 @@ export function NewSavingsGoalDialog() {
           </DialogDescription>
         </DialogHeader>
 
-        <form action={submit} className="space-y-4">
+        <form onSubmit={submit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor={titleId}>Nome da meta</Label>
             <Input

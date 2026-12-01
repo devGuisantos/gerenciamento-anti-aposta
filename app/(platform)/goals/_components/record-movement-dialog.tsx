@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useState, useTransition, type SubmitEvent } from 'react';
 import { HandCoins, PiggyBank } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -108,7 +108,13 @@ export function RecordMovementDialog({
     setBurst(createConfettiBurst());
   }
 
-  function submit(formData: FormData) {
+  /* From `onSubmit` rather than `<form action>`: React resets a form once its
+     action settles, which would empty the amount every time the server refused
+     it — a withdrawal above the balance most of all. */
+  function submit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+
     startSaving(async () => {
       const result = await recordMovementAction(formData);
       if (result.status === 'FAILED') {
@@ -155,7 +161,7 @@ export function RecordMovementDialog({
 
           <p className="text-sm text-muted-foreground">{copy.description}</p>
 
-          <form action={submit} className="space-y-4">
+          <form onSubmit={submit} className="space-y-4">
             <input type="hidden" name="goalId" value={goalId} />
             <input type="hidden" name="direction" value={direction} />
             <input type="hidden" name="idempotencyKey" value={idempotencyKey} />

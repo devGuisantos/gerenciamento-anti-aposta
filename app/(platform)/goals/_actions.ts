@@ -15,10 +15,12 @@ import { formatBRL } from '@shared/ui/money-text';
 
 import { toMonthName } from './_ceiling-view';
 import {
+  AMOUNT_FORMAT_MESSAGE,
   AMOUNT_PATTERN,
   GOAL_PURPOSES,
   GOAL_TITLE_MAXIMUM_LENGTH,
   GOAL_TITLE_MINIMUM_LENGTH,
+  toAmountInCents,
 } from './_savings-goal';
 import { toMovementRows, type MovementRow } from './_savings-goals-view';
 
@@ -44,7 +46,7 @@ const SESSION_LOST = 'Sua sessão terminou. Entre de novo para continuar.';
 const GENERIC_FAILURE = 'Não foi possível salvar. Recarregue a página e tente de novo.';
 
 /** The same rule the input enforces, anchored for a whole-string match. */
-const ANCHORED_AMOUNT_PATTERN = new RegExp(`^${AMOUNT_PATTERN.source}$`);
+const ANCHORED_AMOUNT_PATTERN = new RegExp(`^(?:${AMOUNT_PATTERN.source})$`);
 
 /** Longer than any cursor the backend issues; it decodes and rejects the rest. */
 const CURSOR_MAXIMUM_LENGTH = 512;
@@ -58,8 +60,8 @@ async function callerToken(): Promise<string | null> {
 const amountInCents = z
   .string({ message: 'Informe um valor.' })
   .trim()
-  .regex(ANCHORED_AMOUNT_PATTERN, 'Escreva o valor como 250 ou 250,50, sem ponto de milhar.')
-  .transform((raw) => Math.round(Number(raw.replace(',', '.')) * 100))
+  .regex(ANCHORED_AMOUNT_PATTERN, AMOUNT_FORMAT_MESSAGE)
+  .transform(toAmountInCents)
   .refine((cents) => cents > 0, 'O valor precisa ser maior que zero.');
 
 const createSavingsGoalSchema = z.object({
