@@ -158,6 +158,13 @@ Rules this screen establishes:
   **whole** matching set (net of refunds), never a sum of the loaded rows — a total over a page is
   a figure that moves as you scroll. Search is debounced (350 ms) and folds accents on the backend
   (Postgres `unaccent`), so "acucar" still finds "Pão de Açúcar".
+- **The toolbar follows the URL, not its own memory.** Next keeps the ledger mounted when only the
+  search params change, so a slice reached another way (the sidebar, the "Extrato" tab, the
+  arrivals toast, Back) used to leave the toolbar showing the old filters — and the next change,
+  built from them, resurrected a dropped house filter. `useUrlSyncedFilters` adopts the URL's slice
+  whenever it is not the one the ledger itself asked for, during render, never in an effect.
+- **A house filter is removable.** Arriving from `/bets` adds a chip, "Uma casa de apostas ✕", that
+  drops it. Like the hero, it never names the house: the id is opaque and from the query string.
 - **No consent is not zero.** `syncStatus` `NO_CONSENT` and `SYNCING` render `StatementUnavailable`
   — a sentence and, for no consent, a link to `/accounts` — never an empty list under a R$ 0,00
   hero, which would read as "you spent nothing on bets". The charts follow the same rule.
